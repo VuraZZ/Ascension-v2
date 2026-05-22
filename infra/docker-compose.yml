@@ -31,7 +31,9 @@ services:
       DUCKDB_FILENAME: /data/applehealth.duckdb
       RAW_XML_PATH: /data/raw.xml
     volumes:
-      - apple-health-data:/data
+      # Bind-mount your local Apple Health folder so the XML is read in place.
+      # Set APPLE_HEALTH_DATA_PATH in .env (e.g. H:/Personal/Health OS)
+      - ${APPLE_HEALTH_DATA_PATH}:/data
     command:
       - uv
       - run
@@ -88,5 +90,4 @@ services:
 
 volumes:
   meteor-pgdata:
-  apple-health-data:
   meteor-caddy:
