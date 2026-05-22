@@ -34,7 +34,7 @@ CREATE TABLE "chat_messages" (
 CREATE TABLE "daily_snapshots" (
 	"date" date PRIMARY KEY NOT NULL,
 	"readiness" integer,
-	"body_battery" integer,
+	"active_calories" integer,
 	"hrv" integer,
 	"rhr" integer,
 	"sleep_minutes" integer,

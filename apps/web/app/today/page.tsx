@@ -87,10 +87,10 @@ export default async function TodayPage() {
           history={pick("sleepMinutes")}
         />
         <StatCard
-          label="body battery"
-          value={today.bodyBattery === null ? "--" : String(today.bodyBattery)}
-          delta={delta(today.bodyBattery, yesterday?.bodyBattery ?? null)}
-          history={pick("bodyBattery")}
+          label="active cal"
+          value={today.activeCalories === null ? "--" : String(today.activeCalories)}
+          delta={delta(today.activeCalories, yesterday?.activeCalories ?? null)}
+          history={pick("activeCalories")}
         />
       </div>
 

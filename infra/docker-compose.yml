@@ -4,8 +4,10 @@
 #
 # First run, after the containers are up:
 #   docker compose -f infra/docker-compose.yml exec bot pnpm db:migrate
-#   docker compose -f infra/docker-compose.yml exec bot \
-#     uvx --python 3.12 --from git+https://github.com/Taxuspt/garmin_mcp garmin-mcp-auth
+#
+# Import Apple Health data (run once after exporting from iPhone):
+#   docker compose -f infra/docker-compose.yml exec apple-health-mcp \
+#     uv run python scripts/duckdb_importer.py
 services:
   postgres:
     image: postgres:16-alpine
@@ -21,8 +23,30 @@ services:
       timeout: 5s
       retries: 10
 
-  # Telegram bot + 06:30 morning job. Also the place to run db:migrate and
-  # the reason / verify:mcp CLIs via `docker compose exec bot …`.
+  apple-health-mcp:
+    build:
+      context: ../../apple-health-mcp
+      dockerfile: Dockerfile
+    environment:
+      DUCKDB_FILENAME: /data/applehealth.duckdb
+      RAW_XML_PATH: /data/raw.xml
+    volumes:
+      - apple-health-data:/data
+    command:
+      - uv
+      - run
+      - fastmcp
+      - run
+      - app/main.py
+      - --transport
+      - streamable-http
+      - --port
+      - "8080"
+      - --host
+      - "0.0.0.0"
+    restart: unless-stopped
+
+  # Telegram bot + 06:30 morning job.
   bot:
     build:
       context: ..
@@ -30,13 +54,12 @@ services:
     env_file: ../.env
     environment:
       DATABASE_URL: postgres://meteor:meteor@postgres:5432/meteor
-      GARMIN_MCP_TRANSPORT: stdio
-    volumes:
-      # OAuth tokens written once by `garmin-mcp-auth` — see README.
-      - meteor-garmin-tokens:/root/.garminconnect
+      APPLE_HEALTH_MCP_URL: http://apple-health-mcp:8080/mcp
     depends_on:
       postgres:
         condition: service_healthy
+      apple-health-mcp:
+        condition: service_started
     restart: unless-stopped
 
   web:
@@ -65,5 +88,5 @@ services:
 
 volumes:
   meteor-pgdata:
-  meteor-garmin-tokens:
+  apple-health-data:
   meteor-caddy:

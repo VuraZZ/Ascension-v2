@@ -4,20 +4,20 @@ export type IsoDate = string;
 /** A single day's health metrics, normalised across providers. */
 export interface DailyMetrics {
   date: IsoDate;
-  /** Garmin Training Readiness, 0-100. */
+  /** Wellness score 0-100, derived from HRV vs 30-day baseline. Null until baseline exists. */
   readiness: number | null;
-  /** Garmin Body Battery, 0-100 (peak of day). */
-  bodyBattery: number | null;
-  /** Overnight HRV average, milliseconds. */
+  /** Overnight HRV average (SDNN), milliseconds — from Apple Health. */
   hrv: number | null;
-  /** Resting heart rate, bpm. */
+  /** Resting heart rate, bpm — from Apple Health. */
   rhr: number | null;
   sleepMinutes: number | null;
-  /** Garmin sleep score, 0-100. */
+  /** Sleep quality score, 0-100, if available. */
   sleepScore: number | null;
-  /** Training load / strain proxy (acute load). */
-  strain: number | null;
+  /** Active energy burned, kcal — from Apple Health. */
+  activeCalories: number | null;
   steps: number | null;
+  /** Training strain proxy — total lifted volume (kg) for the day, from Hevy. */
+  strain: number | null;
   /** Provider payload, untouched, for the agent and audits. */
   raw: unknown;
 }
@@ -29,8 +29,29 @@ export interface Activity {
   durationMinutes: number;
   distanceMeters: number | null;
   averageHr: number | null;
-  /** Garmin activity name, e.g. "Threshold run". */
   name: string;
+}
+
+export interface WorkoutSet {
+  index: number;
+  setType: string;
+  weightKg: number | null;
+  reps: number | null;
+  rpe: number | null;
+}
+
+export interface WorkoutExercise {
+  title: string;
+  sets: WorkoutSet[];
+}
+
+/** A full Hevy workout session with per-set detail. */
+export interface WorkoutSession {
+  id: string;
+  date: IsoDate;
+  title: string;
+  durationMinutes: number;
+  exercises: WorkoutExercise[];
 }
 
 export interface TrainingLoad {

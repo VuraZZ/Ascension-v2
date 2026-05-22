@@ -3,7 +3,7 @@
  *
  *   pnpm reason -- 2026-05-22
  *
- * Pass --wait to exercise the freshness gate (polls Garmin until synced).
+ * Pass --wait to exercise the freshness gate.
  */
 import { runDailyReasoning } from "./runDailyReasoning.js";
 

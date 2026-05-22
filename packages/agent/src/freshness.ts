@@ -14,8 +14,7 @@ export interface FreshnessOutcome extends DataFreshness {
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
- * The freshness gate. Garmin Connect lags the watch→phone→cloud sync, so the
- * daily job calls this before reasoning: it polls until last night's data has
+ * The freshness gate. Polls the provider until data for the given date has
  * landed, or until the wait window expires.
  *
  * `onWait` fires once per poll so callers can log or surface "waiting for sync".

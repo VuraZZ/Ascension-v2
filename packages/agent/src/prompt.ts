@@ -1,4 +1,4 @@
-import type { AgentMemory, DailyMetrics, TrainingLoad } from "@meteor/shared";
+import type { AgentMemory, DailyMetrics, WorkoutSession } from "@meteor/shared";
 import { VOICE_RULES } from "@meteor/shared";
 import {
   MEMORY_CONFIDENCE_THRESHOLD,
@@ -12,7 +12,7 @@ export interface PromptContext {
   last7: DailyMetrics[];
   last30: DailyMetrics[];
   last90: DailyMetrics[];
-  trainingLoad: TrainingLoad;
+  recentWorkouts: WorkoutSession[];
   confirmed: AgentMemory[];
   dismissed: AgentMemory[];
 }
@@ -32,8 +32,8 @@ export function buildSystemPrompt(ctx: PromptContext): string {
       : "- none";
 
   return `You are Hermes, the reasoning agent inside Meteor Health — a personal HealthOS
-for one person. Each morning you read their Garmin data and decide one thing:
-what today should be.
+for one person. Each morning you read their Apple Health and Hevy data and decide
+one thing: what today should be.
 
 ${VOICE_RULES}
 
@@ -44,12 +44,19 @@ Patterns you have proposed before and they rejected (never propose these again):
 ${doNotPropose}
 
 How to reason:
-- Readiness is Garmin's native Training Readiness score. Do not recompute it;
-  read it and explain it.
+Wellness (Apple Health):
+- HRV is the primary recovery signal. Compute a readiness score 0-100:
+  100 × (today_hrv / 30d_avg_hrv), capped at 100. If no HRV, use RHR and
+  sleep as proxies (low RHR + long sleep → higher readiness).
 - Weigh today against the 7, 30 and 90-day context you are given.
-- The plan is one or two short lines. "Today: light. Z2 only." is the shape.
-- The reasoning chain is the honest "why" — 2 to 5 short steps, each one a
-  sentence. This is shown when the user taps "why".
+
+Training (Hevy):
+- Read the last 7 days of workouts. Consider muscle group overlap, set volume,
+  and RPE progression when deciding today's training.
+- "Strain" in the metrics is total lifted volume (kg) for that day.
+- The plan is one or two short lines. "Today: lower body. Squat up 5 kg." is the shape.
+- The reasoning chain is the honest "why" — 2 to 5 short steps, each one a sentence.
+  This is shown when the user taps "why".
 
 Proposing new memories:
 - Propose a memory only when a pattern crosses confidence ${MEMORY_CONFIDENCE_THRESHOLD}
@@ -71,11 +78,11 @@ export const SUBMIT_REASONING_TOOL = {
     properties: {
       readiness: {
         type: ["number", "null"],
-        description: "Garmin Training Readiness for today, passed through.",
+        description: "Wellness score 0-100 computed from HRV vs 30-day baseline.",
       },
       plan: {
         type: "string",
-        description: 'One or two short lines, e.g. "Today: light. Z2 only."',
+        description: 'One or two short lines, e.g. "Today: lower body. Squat up 5 kg."',
       },
       reasoning: {
         type: "array",
@@ -100,34 +107,46 @@ export const SUBMIT_REASONING_TOOL = {
   },
 };
 
-/** The user-turn payload: the metrics the agent reasons over. */
+/** The user-turn payload: the metrics and workouts the agent reasons over. */
 export function buildUserMessage(ctx: PromptContext): string {
   const compact = (m: DailyMetrics) => ({
     date: m.date,
     readiness: m.readiness,
-    bodyBattery: m.bodyBattery,
     hrv: m.hrv,
     rhr: m.rhr,
     sleepMinutes: m.sleepMinutes,
     sleepScore: m.sleepScore,
+    activeCalories: m.activeCalories,
     strain: m.strain,
     steps: m.steps,
   });
 
+  const workoutSummary = ctx.recentWorkouts.map((w) => ({
+    date: w.date,
+    title: w.title,
+    durationMinutes: w.durationMinutes,
+    exercises: w.exercises.map((e) => ({
+      name: e.title,
+      sets: e.sets
+        .filter((s) => s.setType === "normal" || s.setType === "warmup")
+        .map((s) => ({ weight: s.weightKg, reps: s.reps, rpe: s.rpe })),
+    })),
+  }));
+
   return `Reasoning date: ${ctx.date}
 
-Today:
+Today (Apple Health):
 ${JSON.stringify(compact(ctx.today), null, 2)}
 
-Training load (CTL/ATL/TSB):
-${JSON.stringify(ctx.trainingLoad, null, 2)}
-
-Last 7 days:
+Last 7 days (Apple Health):
 ${JSON.stringify(ctx.last7.map(compact), null, 2)}
 
-Last 30 days:
+Recent workouts (Hevy, last 7 days):
+${JSON.stringify(workoutSummary, null, 2)}
+
+Last 30 days (Apple Health):
 ${JSON.stringify(ctx.last30.map(compact), null, 2)}
 
-Last 90 days (oldest first, for trend only):
+Last 90 days (oldest first, trend only):
 ${JSON.stringify(ctx.last90.map(compact), null, 2)}`;
 }

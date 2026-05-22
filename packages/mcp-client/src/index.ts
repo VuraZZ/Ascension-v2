@@ -1,3 +1,4 @@
 export * from "./provider.js";
-export * from "./garmin.js";
-export { connectGarminMcp } from "./connection.js";
+export * from "./apple-health.js";
+export * from "./hevy.js";
+export { connectAppleHealthMcp, connectHevyMcp } from "./connection.js";

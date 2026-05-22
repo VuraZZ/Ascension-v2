@@ -10,11 +10,11 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
-/** One row per day — the agent's normalised view of Garmin metrics. */
+/** One row per day — the agent's normalised view of Apple Health + Hevy metrics. */
 export const dailySnapshots = pgTable("daily_snapshots", {
   date: date("date").primaryKey(),
   readiness: integer("readiness"),
-  bodyBattery: integer("body_battery"),
+  activeCalories: integer("active_calories"),
   hrv: integer("hrv"),
   rhr: integer("rhr"),
   sleepMinutes: integer("sleep_minutes"),
@@ -55,7 +55,7 @@ export const plans = pgTable("plans", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
-/** Workouts pulled from Garmin, persisted by the daily job for the dashboard. */
+/** Workouts pulled from Hevy, persisted by the daily job for the dashboard. */
 export const activities = pgTable("activities", {
   id: text("id").primaryKey(),
   date: date("date").notNull(),
